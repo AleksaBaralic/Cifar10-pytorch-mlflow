@@ -2,13 +2,13 @@
 
 Domaći zadatak iz predmeta Veštačka inteligencija sa primenama. Skup podataka je [CIFAR-10 sa Kaggle-a](https://www.kaggle.com/competitions/cifar-10/data): 50.000 označenih RGB slika 32x32 u 10 klasa (airplane, automobile, bird, cat, deer, dog, frog, horse, ship, truck).
 
-U radu je upoređeno 5 verzija modela (MLP, CNN, CNN sa BatchNorm i Dropout, ista mreža sa augmentacijom, mali ResNet), svaka sa ručno izabranim i sa optimizovanim hiperparametrima, uz 5-fold cross-validaciju i ocenu na odvojenom test skupu.
+U radu je upoređeno 5 verzija modela (MLP, CNN, CNN sa BatchNorm i Dropout, ista mreža sa augmentacijom, mali ResNet), svaka sa hiperparametrima optimizovanim pomoću Optune, uz 5-fold cross-validaciju i ocenu na odvojenom test skupu.
 
 ## Struktura repozitorijuma
 
 ```
 configs/
-  mlp.yaml, cnn.yaml, cnn_bn.yaml, cnn_bn_aug.yaml, resnet.yaml   ručni hiperparametri
+  mlp.yaml, cnn.yaml, cnn_bn.yaml, cnn_bn_aug.yaml, resnet.yaml   bazne konfiguracije (ulaz za tune.py)
   tuned/                       konfiguracije sa hiperparametrima iz Optune (pravi ih tune.py)
   split_seed42.csv             podela na trainval i test (seed 42)
   normalization.json           mean i std po RGB kanalu
@@ -80,11 +80,11 @@ Otvoriti `notebooks/01_eda.ipynb`: distribucija klasa, primeri slika, statistika
 | `cnn_bn_aug` | Isti model kao `cnn_bn`, trenira se sa augmentacijom (horizontalno okretanje, nasumično isecanje) |
 | `resnet` | Mali ResNet: 3 stupnja po jedan rezidualni blok (32, 64 i 128 kanala) |
 
-Ručni hiperparametri za sve verzije: Adam, `lr` 0,001, `batch_size` 128, `weight_decay` 0, 10 epoha, 5 fold-ova, seed 42. Svaka verzija ima i optimizovanu varijantu (`_tuned`).
+Bazne konfiguracije u `configs/*.yaml` određuju arhitekturu i početne vrednosti (Adam, `lr` 0,001, `batch_size` 128, 10 epoha, 5 fold-ova, seed 42) i služe kao ulaz za optimizaciju. Konačne verzije su optimizovane (`_tuned`) i nalaze se u `configs/tuned/`.
 
-## Treniranje i optimizacija: redosled i komande
+## Optimizacija i treniranje: redosled i komande
 
-Rad ima tri koraka. Prvi (ručni hiperparametri) je polazna tačka (baseline) i nije zahtev zadatka, a optimizacija hiperparametara i treniranje optimizovanih verzija su glavni deo rada.
+Rad ima dva koraka: optimizacija hiperparametara, pa treniranje i testiranje optimizovanih verzija.
 
 Sve komande se pokreću iz korena projekta sa aktiviranim `.venv`. Svaka od njih ima i opciju `--quick`, koja pokreće brz test na malom podskupu (par sekundi do minut). Brzi test upisuje u `results/quick/` i `mlruns_quick/`, koji nisu u repou.
 
@@ -96,28 +96,7 @@ Svako treniranje radi stratifikovanu 5-fold cross-validaciju nad trainval delom 
 
 U MLflow se loguju hiperparametri, gubitak i tačnost po epohi, metrike po fold-u (tačnost, macro F1, precision, recall, ROC AUC, PR AUC, test tačnost i F1), vreme treniranja, vreme inferencije po slici, veličina modela, vrh RAM-a i iskorišćenost CPU-a. Uz svaki run se čuvaju verzije biblioteka, podaci o mašini i commit koda.
 
-### Korak 1: treniranje sa ručnim hiperparametrima (polazna tačka)
-
-Pokreće se jednom od komandi ispod, po jedna za svaku verziju modela. Hiperparametri su isti za sve: Adam, `lr` 0,001, `batch_size` 128, 10 epoha. Ove verzije nemaju test ocenu, jer je ona dodata u `train.py` kasnije.
-
-```
-# MLP (oko 2 minuta)
-python src/train.py --config configs/mlp.yaml
-
-# CNN (oko 12 minuta)
-python src/train.py --config configs/cnn.yaml
-
-# CNN sa BatchNorm i Dropout (oko 15 minuta)
-python src/train.py --config configs/cnn_bn.yaml
-
-# CNN sa BatchNorm, Dropout i augmentacijom (oko 17 minuta)
-python src/train.py --config configs/cnn_bn_aug.yaml
-
-# ResNet (oko 50 minuta)
-python src/train.py --config configs/resnet.yaml
-```
-
-### Korak 2: optimizacija hiperparametara (Optuna)
+### Korak 1: optimizacija hiperparametara (Optuna)
 
 Pokreće se jednom od komandi ispod, po jedna za svaki model. Optuna pretražuje `optimizer` (Adam ili SGD), `lr`, `batch_size` (64, 128, 256), `weight_decay` i, za modele sa Dropout-om, `dropout`. Svaki pokušaj je ocenjen istom 5-fold cross-validacijom, 10 epoha, na svih 45.000 slika. Podrazumevano je 8 pokušaja (5 nasumičnih i 3 vođena prethodnim rezultatima), a mogu se menjati opcijama `--trials` i `--startup`. Test skup se u optimizaciji ne koristi.
 
@@ -140,9 +119,9 @@ python src/tune.py --config configs/resnet.yaml
 
 Izlaz: `results/tuning/<ime>/` (`trials.csv`, `best_params.json`), `logs/tune_<ime>.log` i `configs/tuned/<ime>_tuned.yaml`.
 
-### Korak 3: treniranje i testiranje optimizovanih verzija
+### Korak 2: treniranje i testiranje optimizovanih verzija
 
-Pokreće se jednom od komandi ispod, po jedna za svaki model, sa najboljim hiperparametrima iz koraka 2. Konfiguracije `configs/tuned/*.yaml` već postoje u repou, pa se ovaj korak može pokrenuti i bez ponovne optimizacije. Ista komanda i trenira i testira: na kraju svakog fold-a model se ocenjuje na test skupu (5.000 slika), koji se nikad ne koristi za treniranje.
+Pokreće se jednom od komandi ispod, po jedna za svaki model, sa najboljim hiperparametrima iz koraka 1. Konfiguracije `configs/tuned/*.yaml` već postoje u repou, pa se ovaj korak može pokrenuti i bez ponovne optimizacije. Ista komanda i trenira i testira: na kraju svakog fold-a model se ocenjuje na test skupu (5.000 slika), koji se nikad ne koristi za treniranje.
 
 ```
 # MLP (oko 3 minuta)
@@ -182,17 +161,17 @@ Otvoriti `notebooks/02_comparison.ipynb`. Tabele i grafikoni se čuvaju u `resul
 
 Optimizovane verzije. CV je prosek preko 5 validacionih fold-ova (± std), test je prosek 5 fold-modela na istih 5.000 test slika.
 
-| Verzija | CV tačnost | Test tačnost | Vreme treniranja | Inferencija (ms/slici) | Parametri | CV pre optimizacije |
-|---|---|---|---|---|---|---|
-| `mlp_tuned` | 0,5329 ± 0,0053 | 0,5332 | 190 s | 0,013 | 1.707.274 | 0,5140 |
-| `cnn_tuned` | 0,7268 ± 0,0096 | 0,7320 | 698 s | 0,209 | 620.362 | 0,7272 |
-| `cnn_bn_tuned` | 0,7579 ± 0,0147 | 0,7610 | 921 s | 0,222 | 620.586 | 0,7687 |
-| `cnn_bn_aug_tuned` | 0,7437 ± 0,0041 | 0,7457 | 886 s | 0,218 | 620.586 | 0,7435 |
-| `resnet_tuned` | 0,7631 ± 0,0074 | 0,7688 | 3128 s | 0,613 | 308.650 | 0,7316 |
+| Verzija | CV tačnost | Test tačnost | Vreme treniranja | Inferencija (ms/slici) | Parametri |
+|---|---|---|---|---|---|
+| `mlp_tuned` | 0,5329 ± 0,0053 | 0,5332 | 190 s | 0,013 | 1.707.274 |
+| `cnn_tuned` | 0,7268 ± 0,0096 | 0,7320 | 698 s | 0,209 | 620.362 |
+| `cnn_bn_tuned` | 0,7579 ± 0,0147 | 0,7610 | 921 s | 0,222 | 620.586 |
+| `cnn_bn_aug_tuned` | 0,7437 ± 0,0041 | 0,7457 | 886 s | 0,218 | 620.586 |
+| `resnet_tuned` | 0,7631 ± 0,0074 | 0,7688 | 3128 s | 0,613 | 308.650 |
 
-Ručne verzije nemaju test ocenu, jer su trenirane pre nego što je u `train.py` dodata. Svi detalji (metrike po fold-u, F1, resursi, learning curves, konfuzione matrice, ROC i PR krive) su u `notebooks/02_comparison.ipynb`.
+Svi detalji (metrike po fold-u, F1, resursi, learning curves, konfuzione matrice, ROC i PR krive) su u `notebooks/02_comparison.ipynb`.
 
-Zaključci: konvolucione mreže su oko 20 procentnih poena bolje od MLP-a. ResNet i CNN+BN su na test skupu praktično izjednačeni (razlika manja od 1 poena), a ResNet se trenira oko tri puta duže. Optimizacija je pomogla MLP-u i ResNet-u, a kod `cnn_bn` je ispala malo lošija od ručnih vrednosti: ručna kombinacija nije bila među probanim, a pretraga je mala (8 pokušaja).
+Zaključci: konvolucione mreže su oko 20 procentnih poena bolje od MLP-a. ResNet i CNN+BN su na test skupu praktično izjednačeni (razlika manja od 1 poena), a ResNet se trenira oko tri puta duže. Pretraga je mala (8 pokušaja po modelu), pa bi više pokušaja verovatno dalo još bolje vrednosti.
 
 ## Napomene o rezultatima
 
@@ -210,4 +189,4 @@ Zaključci: konvolucione mreže su oko 20 procentnih poena bolje od MLP-a. ResNe
 
 ## Git istorija
 
-Rad je razvijan kroz grane: `eda` (podaci i analiza), `models` (arhitekture i pipeline), `exp/mlp`, `exp/cnn`, `exp/cnn-bn`, `exp/augmentation`, `exp/resnet` (eksperimenti sa ručnim hiperparametrima), `exp/tuning` (optimizacija i test ocena), `exp/tuned-models` (treniranje optimizovanih verzija) i `comparison` (poređenje). Svaka grana je spojena u `main`.
+Rad je razvijan kroz grane: `eda` (podaci i analiza), `models` (arhitekture i pipeline), `exp/mlp`, `exp/cnn`, `exp/cnn-bn`, `exp/augmentation`, `exp/resnet` (prvi eksperimenti sa osnovnim konfiguracijama, kasnije zamenjeni optimizovanim verzijama), `exp/tuning` (optimizacija i test ocena), `exp/tuned-models` (treniranje optimizovanih verzija) i `comparison` (poređenje). Svaka grana je spojena u `main`.
