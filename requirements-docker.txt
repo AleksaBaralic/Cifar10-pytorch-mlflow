@@ -1,0 +1,6 @@
+# Zavisnosti samo za pokretanje aplikacije (inferencija), bez treniranja.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch
+numpy
+pillow
+streamlit

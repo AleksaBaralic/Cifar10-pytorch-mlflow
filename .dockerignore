@@ -1,0 +1,10 @@
+# Sve se ignorise, osim fajlova koje Dockerfile kopira u sliku
+*
+!app.py
+!requirements-docker.txt
+!src/models.py
+!src/inference.py
+!configs/normalization.json
+!models/
+!results/final/
+!results/comparison/comparison_table.csv
