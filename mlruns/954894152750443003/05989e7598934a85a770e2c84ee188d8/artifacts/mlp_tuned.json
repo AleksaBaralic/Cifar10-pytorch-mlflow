@@ -1,0 +1,14 @@
+{
+  "name": "mlp_tuned",
+  "n_params": 1707274,
+  "model_size_mb": 6.512733459472656,
+  "accuracy": 0.5398,
+  "macro_f1": 0.5406554503352429,
+  "macro_precision": 0.5463283313487342,
+  "macro_recall": 0.5398,
+  "roc_auc_ovr": 0.8995539555555556,
+  "pr_auc_macro": 0.5833665321045218,
+  "test_loss": 1.358763337135315,
+  "train_time_s": 49.390725199999906,
+  "inference_ms_per_image": 0.013792519999969954
+}

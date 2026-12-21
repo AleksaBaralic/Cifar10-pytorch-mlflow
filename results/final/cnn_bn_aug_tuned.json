@@ -1,0 +1,14 @@
+{
+  "name": "cnn_bn_aug_tuned",
+  "n_params": 620586,
+  "model_size_mb": 2.36907958984375,
+  "accuracy": 0.7566,
+  "macro_f1": 0.7577125644786451,
+  "macro_precision": 0.7706636059922872,
+  "macro_recall": 0.7565999999999999,
+  "roc_auc_ovr": 0.9718456888888888,
+  "pr_auc_macro": 0.8498087198283816,
+  "test_loss": 0.699675440788269,
+  "train_time_s": 316.54466199999933,
+  "inference_ms_per_image": 0.32261319999997795
+}

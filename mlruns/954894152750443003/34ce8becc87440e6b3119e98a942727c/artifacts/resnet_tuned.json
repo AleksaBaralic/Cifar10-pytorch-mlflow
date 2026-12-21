@@ -1,0 +1,14 @@
+{
+  "name": "resnet_tuned",
+  "n_params": 308650,
+  "model_size_mb": 1.1826019287109375,
+  "accuracy": 0.7882,
+  "macro_f1": 0.7891331104385125,
+  "macro_precision": 0.800497481118243,
+  "macro_recall": 0.7882,
+  "roc_auc_ovr": 0.9784324444444443,
+  "pr_auc_macro": 0.8814078555371309,
+  "test_loss": 0.6575037240982056,
+  "train_time_s": 994.8891529999983,
+  "inference_ms_per_image": 0.5743417399999089
+}

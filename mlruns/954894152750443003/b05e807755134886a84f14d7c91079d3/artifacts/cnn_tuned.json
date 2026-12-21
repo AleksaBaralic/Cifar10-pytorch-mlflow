@@ -1,0 +1,14 @@
+{
+  "name": "cnn_tuned",
+  "n_params": 620362,
+  "model_size_mb": 2.3664932250976562,
+  "accuracy": 0.7456,
+  "macro_f1": 0.7425492465289845,
+  "macro_precision": 0.757790804363937,
+  "macro_recall": 0.7456000000000002,
+  "roc_auc_ovr": 0.9696427111111111,
+  "pr_auc_macro": 0.8360145818241522,
+  "test_loss": 0.8141832947731018,
+  "train_time_s": 227.0139046000004,
+  "inference_ms_per_image": 0.2952333199999885
+}
