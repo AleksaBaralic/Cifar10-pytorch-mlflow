@@ -2,6 +2,8 @@
 
 Domaći zadatak iz predmeta Veštačka inteligencija sa primenama. Skup podataka je [CIFAR-10 sa Kaggle-a](https://www.kaggle.com/competitions/cifar-10/data): 50.000 označenih RGB slika 32x32 u 10 klasa (airplane, automobile, bird, cat, deer, dog, frog, horse, ship, truck).
 
+Projekat ima dva dela: domaći zadatak (treniranje, cross-validacija, optimizacija i poređenje modela) i seminarski rad (aplikacija koja klasifikuje otpremljenu sliku, pakovana u Docker). Uputstvo za pokretanje aplikacije je u odeljku [Aplikacija](#aplikacija-seminarski-rad).
+
 U radu je upoređeno 5 verzija modela (MLP, CNN, CNN sa BatchNorm i Dropout, ista mreža sa augmentacijom, mali ResNet), svaka sa hiperparametrima optimizovanim pomoću Optune, uz 5-fold cross-validaciju i ocenu na odvojenom test skupu.
 
 ## Struktura repozitorijuma
@@ -17,7 +19,13 @@ src/
   models.py                    arhitekture mreža
   train.py                     5-fold cross-validacija, MLflow logovanje
   tune.py                      optimizacija hiperparametara (Optuna)
+  export.py                    treniranje na celom trainval skupu i čuvanje modela
+  inference.py                 učitavanje modela i klasifikacija jedne slike
   utils.py                     seed-ovi i evidencija okruženja
+app.py                         Streamlit aplikacija
+tests/                         provera pripreme slike i inferencije
+models/                        sačuvani modeli (.pt) i nazivi klasa
+Dockerfile, requirements-docker.txt, .dockerignore   pakovanje aplikacije
 notebooks/
   01_eda.ipynb                 analiza podataka
   02_comparison.ipynb          poređenje modela
@@ -26,6 +34,7 @@ results/
   runs/<ime>/                  rezultati treniranja jedne verzije
   tuning/<ime>/                rezultati optimizacije jednog modela
   comparison/                  tabele i grafikoni iz poređenja
+  final/                       test metrike sačuvanih modela (export.py)
 logs/                          tekstualni logovi treniranja i tuninga
 mlruns/                        MLflow evidencija
 requirements.txt               glavni paketi
@@ -151,7 +160,45 @@ $env:MLFLOW_ALLOW_FILE_STORE = "true"      # PowerShell
 mlflow ui --backend-store-uri mlruns
 ```
 
+Eksperimenti: `cifar10` (cross-validacija po verzijama), `cifar10_tuning` (Optuna trial-ovi) i `cifar10_final` (treniranje sačuvanih modela za aplikaciju).
+
 Napomena: putanje do artefakata u `mlruns/` zapisane su na računaru na kome su eksperimenti rađeni, pa se artefakti možda neće otvoriti na drugom računaru. Parametri i metrike se vide. Isti artefakti su i u `results/runs/`.
+
+## Aplikacija (seminarski rad)
+
+Aplikacija prima sliku, svodi je na 32x32 (isecanje centralnog kvadrata i smanjenje) i prikazuje verovatnoće za 10 klasa. Moguće je izabrati jedan od 5 optimizovanih modela, a uz svaki se vide njegove test metrike.
+
+### Korak 3: čuvanje modela
+
+Modeli sa hiperparametrima iz `configs/tuned/` treniraju se jednom na svih 45.000 slika (trainval) i ocenjuju na test skupu. Težine se čuvaju u `models/`, metrike u `results/final/`, a run se loguje u MLflow (`cifar10_final`).
+
+```
+python src/export.py                          # svih 5 modela (oko 30 minuta)
+python src/export.py --models resnet_tuned    # samo jedan model
+```
+
+Sačuvani modeli su u repou, pa ovaj korak nije potreban za pokretanje aplikacije.
+
+### Pokretanje lokalno
+
+```
+pip install -r requirements.txt
+python tests/test_inference.py     # provera pripreme slike i tačnosti
+streamlit run app.py
+```
+
+Aplikacija je na `http://localhost:8501`.
+
+### Pokretanje u Docker-u
+
+U slici su samo fajlovi potrebni za inferenciju (`app.py`, `src/models.py`, `src/inference.py`, `configs/normalization.json`, `models/` i rezultati). Podaci, MLflow i kod za treniranje nisu u slici.
+
+```
+docker build -t cifar10-app .
+docker run --rm -p 8501:8501 cifar10-app
+```
+
+Aplikacija je na `http://localhost:8501`. Zaustavlja se sa Ctrl+C.
 
 ## Poređenje
 
@@ -189,4 +236,4 @@ Zaključci: konvolucione mreže su oko 20 procentnih poena bolje od MLP-a. ResNe
 
 ## Git istorija
 
-Rad je razvijan kroz grane: `eda` (podaci i analiza), `models` (arhitekture i pipeline), `exp/mlp`, `exp/cnn`, `exp/cnn-bn`, `exp/augmentation`, `exp/resnet` (prvi eksperimenti sa osnovnim konfiguracijama, kasnije zamenjeni optimizovanim verzijama), `exp/tuning` (optimizacija i test ocena), `exp/tuned-models` (treniranje optimizovanih verzija) i `comparison` (poređenje). Svaka grana je spojena u `main`.
+Rad je razvijan kroz grane: `eda` (podaci i analiza), `models` (arhitekture i pipeline), `exp/mlp`, `exp/cnn`, `exp/cnn-bn`, `exp/augmentation`, `exp/resnet` (prvi eksperimenti sa osnovnim konfiguracijama, kasnije zamenjeni optimizovanim verzijama), `exp/tuning` (optimizacija i test ocena), `exp/tuned-models` (treniranje optimizovanih verzija) i `comparison` (poređenje). Za seminarski: `feat/final-training` (čuvanje modela), `feat/inference` (priprema slike i klasifikacija), `feat/app` (Streamlit aplikacija) i `feat/docker` (Docker slika). Svaka grana je spojena u `main`. Stanje domaćeg zadatka označeno je tagom `homework-v1`.
