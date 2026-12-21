@@ -1,0 +1,14 @@
+artifact_uri: file:///C:/Users/Aleksa/Desktop/Master/Vestacka%20Inteligencija/Cifar10-pytorch-mlflow/mlruns/954894152750443003/b05e807755134886a84f14d7c91079d3/artifacts
+end_time: 1797893953997
+entry_point_name: ''
+experiment_id: '954894152750443003'
+lifecycle_stage: active
+run_id: b05e807755134886a84f14d7c91079d3
+run_name: cnn_tuned
+source_name: ''
+source_type: 4
+source_version: ''
+start_time: 1797893723624
+status: 3
+tags: []
+user_id: Aleksa

@@ -1,0 +1,9 @@
+artifact_location: file:///C:/Users/Aleksa/Desktop/Master/Vestacka%20Inteligencija/Cifar10-pytorch-mlflow/mlruns/954894152750443003
+creation_time: 1797893649498
+effective_trace_archival_retention: null
+experiment_id: '954894152750443003'
+last_update_time: 1797893649498
+lifecycle_stage: active
+name: cifar10_final
+trace_location: null
+workspace: default
