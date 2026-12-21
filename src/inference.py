@@ -44,9 +44,8 @@ def load_model(name: str):
     return model, ckpt["classes"]
 
 
-def preprocess(image: Image.Image) -> torch.Tensor:
-    """PIL slika (bilo koje velicine) -> tenzor 1x3x32x32, normalizovan
-    na isti nacin kao pri treniranju."""
+def _to_square_32(image: Image.Image) -> Image.Image:
+    """Isti koraci kao u preprocess(), ali vraca PIL sliku 32x32."""
     image = ImageOps.exif_transpose(image)        # ispravi rotaciju sa telefona
     if image.mode in ("RGBA", "LA", "P"):         # providnost -> bela pozadina
         image = image.convert("RGBA")
@@ -57,7 +56,18 @@ def preprocess(image: Image.Image) -> torch.Tensor:
     side = min(w, h)
     left, top = (w - side) // 2, (h - side) // 2
     image = image.crop((left, top, left + side, top + side))
-    image = image.resize((IMG_SIZE, IMG_SIZE), Image.LANCZOS)
+    return image.resize((IMG_SIZE, IMG_SIZE), Image.LANCZOS)
+
+
+def preprocess_preview(image: Image.Image) -> Image.Image:
+    """Slika 32x32 koju model zaista vidi (za prikaz u aplikaciji)."""
+    return _to_square_32(image)
+
+
+def preprocess(image: Image.Image) -> torch.Tensor:
+    """PIL slika (bilo koje velicine) -> tenzor 1x3x32x32, normalizovan
+    na isti nacin kao pri treniranju."""
+    image = _to_square_32(image)
     x = torch.from_numpy(np.asarray(image).copy())
     x = x.permute(2, 0, 1).unsqueeze(0).float() / 255.0
     mean, std = _normalization()
