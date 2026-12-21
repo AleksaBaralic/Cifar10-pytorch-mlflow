@@ -10,3 +10,4 @@ jupyter
 psutil
 pillow
 pyyaml
+streamlit
