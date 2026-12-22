@@ -223,9 +223,9 @@ Zaključci: konvolucione mreže su oko 20 procentnih poena bolje od MLP-a. ResNe
 ## Napomene o rezultatima
 
 - Hiperparametri su birani po rezultatu cross-validacije (najbolja od 8 probanih kombinacija), pa je taj rezultat blago optimističan. Zato postoji odvojen test skup od 5.000 slika, koji nije korišćen ni u treningu ni u optimizaciji.
-- Test ocena: svih 5 modela iz fold-ova (svaki treniran na 36.000 slika) ocenjen je na istih 5.000 test slika, a navodi se prosek. Nije istreniran jedan model na svih 45.000 slika.
+- Test ocena u tabeli iznad: svih 5 modela iz fold-ova (svaki treniran na 36.000 slika) ocenjen je na istih 5.000 test slika, a navodi se prosek. Modeli za aplikaciju (`src/export.py`) su zasebno trenirani na svih 45.000 slika i ocenjeni na istom test skupu; njihove metrike su u `results/final/`.
 - Learning curves prate gubitak po epohama na trening i validacionim podacima. Konfuzione matrice i ROC/PR krive računate su nad validacionim delovima fold-ova (slike koje model nije video tokom treniranja), a ne nad test skupom, jer test predikcije nisu čuvane.
-- Težine istreniranih modela se ne čuvaju, pa se za novu ocenu model mora ponovo istrenirati.
+- Fold-modeli iz cross-validacije se ne čuvaju. Težine se čuvaju samo za modele iz `src/export.py` (`models/`).
 - Optimizacija ima samo 8 pokušaja po modelu.
 
 ## Reproduktivnost i hardver
